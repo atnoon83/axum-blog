@@ -11,10 +11,13 @@ use axum_extra::{
 use jsonwebtoken::{Algorithm, DecodingKey, EncodingKey, Header, Validation, decode, encode};
 use serde::{Deserialize, Serialize};
 use serde_json::json;
-use std::fmt::Display;
-use std::fs;
 use std::sync::LazyLock;
-use tracing::instrument;
+use std::{
+    fmt::Display,
+    time::{SystemTime, UNIX_EPOCH},
+};
+use std::{fs, time::SystemTimeError};
+use tracing::{error, info, instrument};
 
 static KEYS: LazyLock<Keys> = LazyLock::new(|| {
     // Provision key files through your secret manager; the repository paths are defaults for local development.
@@ -24,6 +27,10 @@ static KEYS: LazyLock<Keys> = LazyLock::new(|| {
         fs::read("keys/ed25519-public.pem").expect("keys/ed25519-public.pem must be readable");
     Keys::from_ed25519_pem(&private_key, &public_key)
 });
+
+fn generate_token_exp(sec: u64) -> Result<u64, SystemTimeError> {
+    Ok(SystemTime::now().duration_since(UNIX_EPOCH)?.as_secs() + sec)
+}
 
 #[instrument]
 pub async fn authorize(Json(payload): Json<AuthPayload>) -> Result<Json<AuthBody>, AuthError> {
@@ -35,11 +42,13 @@ pub async fn authorize(Json(payload): Json<AuthPayload>) -> Result<Json<AuthBody
     if payload.client_id != "foo" || payload.client_secret != "bar" {
         return Err(AuthError::WrongCredentials);
     }
+    let exp = generate_token_exp(10).map_err(|_| AuthError::TokenCreation)?;
+
     let claims = Claims {
         sub: "b@b.com".to_owned(),
         company: "ACME".to_owned(),
         // Mandatory expiry time as UTC timestamp
-        exp: 2000000000, // May 2033
+        exp,
     };
     // Create the authorization token
     let token = encode(&Header::new(Algorithm::EdDSA), &claims, &KEYS.encoding)
@@ -76,13 +85,18 @@ where
             .extract::<TypedHeader<Authorization<Bearer>>>()
             .await
             .map_err(|_| AuthError::InvalidToken)?;
+
+        info!("token from request {:?}", bearer);
+
+        let mut validation = Validation::new(Algorithm::EdDSA);
+        validation.leeway = 0;
+        validation.validate_exp = true;
         // Decode the user data
-        let token_data = decode::<Claims>(
-            bearer.token(),
-            &KEYS.decoding,
-            &Validation::new(Algorithm::EdDSA),
-        )
-        .map_err(|_| AuthError::InvalidToken)?;
+        let token_data =
+            decode::<Claims>(bearer.token(), &KEYS.decoding, &validation).map_err(|err| {
+                error!("Error decoding token: {:?}", err);
+                AuthError::InvalidToken
+            })?;
 
         Ok(token_data.claims)
     }
@@ -121,7 +135,7 @@ impl Keys {
 pub struct Claims {
     sub: String,
     company: String,
-    exp: usize,
+    exp: u64,
 }
 
 #[derive(Debug, Serialize)]
