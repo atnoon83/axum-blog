@@ -1,3 +1,0 @@
-[2m2025-11-17T09:43:18.237893Z[0m [32m INFO[0m [2mblog[0m[2m:[0m This is a log message
-[2m2025-11-17T12:10:41.848199Z[0m [32m INFO[0m [2mblog[0m[2m:[0m Listening on 127.0.0.1:9527
-[2m2025-11-17T12:10:54.478478Z[0m [35mTRACE[0m [2maxum::serve[0m[2m:[0m connection 127.0.0.1:55421 accepted

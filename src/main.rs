@@ -1,6 +1,5 @@
 use anyhow::Result;
-use axum::{Router, routing::get};
-use blog::init_tracing;
+use blog::{get_router, init_tracing};
 use std::net::SocketAddr;
 use tokio::net::TcpListener;
 use tracing::info;
@@ -15,8 +14,7 @@ async fn main() -> Result<()> {
 
     // let state = AppState::try_new("postgres://postgres:postgres@localhost/shortener")
     //     .await?;
-
-    let app = Router::new().route("/", get("Hello, World!"));
+    let app = get_router();
 
     axum::serve(listener, app).await?;
 
