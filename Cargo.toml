@@ -8,6 +8,7 @@ anyhow = {version = "1.0"}
 argon2 = {version = "0.5", features = ["std"]}
 axum = {version = "0.8", features = ["http2", "macros", "multipart"]}
 axum-extra = {version = "0.12", features = ["typed-header"]}
+base64 = {version = "0.22"}
 chrono = {version = "0.4", features = ["serde"]}
 jsonwebtoken = {version = "10.2", features = ["aws_lc_rs", "use_pem"]}
 serde = {version = "1.0", features = ["derive"]}
@@ -15,6 +16,8 @@ serde_json = {version = "1.0"}
 sqlx = {version = "0.8", features = ["postgres", "runtime-tokio", "tls-rustls", "macros"]}
 thiserror = {version = "2.0"}
 tokio = {version = "1.48", features = ["rt", "rt-multi-thread", "macros"]}
+tower = {version = "0.5"}
+tower-http = {version = "0.6", features = ["cors", "trace", "catch-panic"]}
 tracing = {version = "0.1"}
 tracing-subscriber = {version = "0.3"}
 tracing-appender = {version = "0.2"}

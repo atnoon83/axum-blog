@@ -1,5 +1,8 @@
 mod app;
 mod auth;
+mod error;
+mod extractors;
+mod handlers;
 mod models;
 mod state;
 
@@ -13,6 +16,7 @@ use tracing_subscriber::{
 };
 
 pub use app::get_router;
+pub use state::AppState;
 
 pub fn init_tracing() -> WorkerGuard {
     let file_appender = tracing_appender::rolling::never("./logs", "app.log");
