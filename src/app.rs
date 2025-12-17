@@ -1,6 +1,6 @@
 use axum::{
     Router,
-    http::{Method, StatusCode, header},
+    http::{Method, header},
     routing::{get, post},
 };
 use tower_http::{

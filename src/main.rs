@@ -12,7 +12,7 @@ async fn main() -> Result<()> {
     let listener = TcpListener::bind(addr).await?;
     info!("Listening on {}", addr);
 
-    let state = AppState::try_new("postgres://postgres:postgres@localhost/shortener").await?;
+    let state = AppState::try_new("postgres://postgres:postgres@localhost/axum_blog").await?;
     let app = get_router(state);
 
     axum::serve(listener, app).await?;
