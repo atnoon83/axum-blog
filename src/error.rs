@@ -20,6 +20,8 @@ pub enum AppError {
     WrongPassword,
     #[error(transparent)]
     Unexpected(#[from] anyhow::Error),
+    #[error(transparent)]
+    SqlError(#[from] sqlx::Error),
 }
 
 impl IntoResponse for AppError {
@@ -31,6 +33,7 @@ impl IntoResponse for AppError {
             AppError::InvalidToken => (StatusCode::BAD_REQUEST, self.to_string()),
             AppError::WrongPassword => (StatusCode::UNAUTHORIZED, self.to_string()),
             AppError::Unexpected(err) => (StatusCode::INTERNAL_SERVER_ERROR, err.to_string()),
+            AppError::SqlError(err) => (StatusCode::INTERNAL_SERVER_ERROR, err.to_string()),
         };
         let body = Json(json!({
             "error": error_message,

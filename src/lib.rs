@@ -4,6 +4,7 @@ mod error;
 mod extractors;
 mod handlers;
 mod models;
+mod repositories;
 mod state;
 
 use tracing::level_filters::LevelFilter;

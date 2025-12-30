@@ -11,7 +11,9 @@ pub async fn signup_handler(
     State(state): State<SharedState>,
     Form(form): Form<SignupForm>,
 ) -> Result<Json<AuthBody>, AppError> {
-    // todo!("verify the confirm password");
+    if form.password != form.confirm_password {
+        return Err(AppError::WrongPassword);
+    }
     let token = generate_token(
         state,
         UserCredentials {

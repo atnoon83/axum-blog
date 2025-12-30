@@ -1,6 +1,6 @@
 -- Initialize blog application schema and core tables
 -- Define the primary blog posts table
-CREATE TABLE IF NOT EXISTS blog (
+CREATE TABLE IF NOT EXISTS blogs (
     id UUID PRIMARY KEY,
     title TEXT NOT NULL,
     content TEXT NOT NULL,
@@ -14,12 +14,12 @@ CREATE TABLE IF NOT EXISTS blog (
 );
 
 -- Indexes supporting publish status queries, scheduled publishing, and tag-based lookups
-CREATE INDEX IF NOT EXISTS idx_blog_published ON blog (published);
-CREATE INDEX IF NOT EXISTS idx_blog_published_at ON blog (published_at);
-CREATE INDEX IF NOT EXISTS idx_blog_tags ON blog USING GIN (tags);
+CREATE INDEX IF NOT EXISTS idx_blogs_published ON blogs (published);
+CREATE INDEX IF NOT EXISTS idx_blogs_published_at ON blogs (published_at);
+CREATE INDEX IF NOT EXISTS idx_blogs_tags ON blogs USING GIN (tags);
 
 -- Define application user table holding authentication credentials and profile data
-CREATE TABLE IF NOT EXISTS user (
+CREATE TABLE IF NOT EXISTS users (
     id UUID PRIMARY KEY,
     username TEXT NOT NULL UNIQUE,
     password TEXT NOT NULL,
@@ -29,23 +29,23 @@ CREATE TABLE IF NOT EXISTS user (
 );
 
 -- Define nested comment table linked to blog posts and supporting threaded replies
-CREATE TABLE IF NOT EXISTS comment (
+CREATE TABLE IF NOT EXISTS comments (
     id UUID PRIMARY KEY,
     blog_id UUID NOT NULL,
     parent_id UUID,
     content TEXT NOT NULL,
     created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-    CONSTRAINT fk_comment_blog
-        FOREIGN KEY (blog_id) REFERENCES blog(id)
+    CONSTRAINT fk_comments_blog
+        FOREIGN KEY (blog_id) REFERENCES blogs(id)
         ON DELETE CASCADE,
-    CONSTRAINT fk_comment_parent
-        FOREIGN KEY (parent_id) REFERENCES comment(id)
+    CONSTRAINT fk_comments_parent
+        FOREIGN KEY (parent_id) REFERENCES comments(id)
         ON DELETE CASCADE
 );
 
-CREATE INDEX IF NOT EXISTS idx_comment_blog_id ON comment (blog_id);
-CREATE INDEX IF NOT EXISTS idx_comment_parent_id ON comment (parent_id);
+CREATE INDEX IF NOT EXISTS idx_comments_blog_id ON comments (blog_id);
+CREATE INDEX IF NOT EXISTS idx_comments_parent_id ON comments (parent_id);
 
 -- 通用触发函数：在更新前刷新 updated_at
 CREATE OR REPLACE FUNCTION set_updated_at_timestamp()
@@ -56,27 +56,27 @@ BEGIN
 END;
 $$ LANGUAGE plpgsql;
 
--- blog 表触发器
+-- blogs 表触发器
 -- Ensure idempotency by removing stale trigger before recreation
-DROP TRIGGER IF EXISTS set_blog_updated_at ON blog;
+DROP TRIGGER IF EXISTS set_blog_updated_at ON blogs;
 CREATE TRIGGER set_blog_updated_at
-BEFORE UPDATE ON blog
+BEFORE UPDATE ON blogs
 FOR EACH ROW
 EXECUTE FUNCTION set_updated_at_timestamp();
 
--- comment 表触发器
+-- comments 表触发器
 -- Recreate comment trigger after clearing any existing definition
-DROP TRIGGER IF EXISTS set_comment_updated_at ON comment;
+DROP TRIGGER IF EXISTS set_comment_updated_at ON comments;
 CREATE TRIGGER set_comment_updated_at
-BEFORE UPDATE ON comment
+BEFORE UPDATE ON comments
 FOR EACH ROW
 EXECUTE FUNCTION set_updated_at_timestamp();
 
--- user 表触发器
+-- users 表触发器
 -- Reset user trigger before applying the latest trigger logic
-DROP TRIGGER IF EXISTS set_user_updated_at ON user;
+DROP TRIGGER IF EXISTS set_user_updated_at ON users;
 CREATE TRIGGER set_user_updated_at
-BEFORE UPDATE ON user
+BEFORE UPDATE ON users
 FOR EACH ROW
 EXECUTE FUNCTION set_updated_at_timestamp();
 
@@ -104,20 +104,8 @@ END;
 $$ LANGUAGE plpgsql;
 
 -- Refresh tag normalization trigger to guarantee consistent behavior
-DROP TRIGGER IF EXISTS trg_blog_normalize_tags ON blog;
+DROP TRIGGER IF EXISTS trg_blog_normalize_tags ON blogs;
 CREATE TRIGGER trg_blog_normalize_tags
-BEFORE INSERT OR UPDATE ON blog
+BEFORE INSERT OR UPDATE ON blogs
 FOR EACH ROW
 EXECUTE FUNCTION normalize_blog_tags();
-
-CREATE TABLE IF NOT EXISTS refresh_token (
-    id UUID PRIMARY KEY,
-    user_id UUID NOT NULL, -- 对应你的用户ID
-    token VARCHAR NOT NULL,   -- 实际的 Refresh Token 字符串 (最好存 Hash，这里为了演示存明文)
-    expires_at TIMESTAMPTZ NOT NULL,
-    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-    CONSTRAINT fk_user_id FOREIGN KEY (user_id) REFERENCES user(id)
-);
-
--- 索引，加快查询速度
-CREATE INDEX IF NOT EXISTS idx_refresh_token ON refresh_tokens(token);
